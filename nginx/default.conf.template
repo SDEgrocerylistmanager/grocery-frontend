@@ -11,6 +11,9 @@ server {
     add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src ${ORCHESTRATOR_URL}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "no-referrer" always;
+    # The browser may keep the files but must check with the server (ETag)
+    # before using them, so a new version of the JS is picked up at once
+    add_header Cache-Control "no-cache" always;
 
     location = /health {
         default_type application/json;
