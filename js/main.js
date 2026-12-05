@@ -1,4 +1,6 @@
-import { currentUsername, getToken, loginUrl, logout, saveToken, tokenFromHash } from './auth.js';
+import {
+    currentUsername, getToken, lastUsername, loginUrl, logout, saveToken, switchAccount, tokenFromHash,
+} from './auth.js';
 import { renderListPage, renderListsPage } from './lists.js';
 import { renderSettingsPage } from './settings.js';
 import { clearAlert, escapeHtml } from './ui.js';
@@ -13,23 +15,34 @@ const app = document.querySelector('#app');
 const navUser = document.querySelector('#nav-user');
 let navigation = 0;
 
+// After a logout the page offers to continue as the same user (the Authentik
+// session is still open: no password) or to use another account (ends the
+// Authentik session, so the login asks for the credentials).
 function renderLogin() {
     navUser.innerHTML = '';
+    const last = lastUsername();
+    const actions = last
+        ? `<a class="btn btn-success btn-lg w-100 mb-2" href="${escapeHtml(loginUrl())}">
+               Continue as <strong>${escapeHtml(last)}</strong>
+           </a>
+           <button class="btn btn-outline-secondary w-100" id="switch-account">Use another account</button>`
+        : `<a class="btn btn-success btn-lg" href="${escapeHtml(loginUrl())}">Log in</a>`;
     app.innerHTML = `
         <div class="row justify-content-center">
             <div class="col-md-6 col-lg-5">
                 <div class="card shadow-sm text-center">
                     <div class="card-body p-4">
-                        <h1 class="h4">Welcome</h1>
+                        <h1 class="h4">${last ? 'Welcome back' : 'Welcome'}</h1>
                         <p class="text-body-secondary">
                             Create your grocery lists, sort them by supermarket department
                             and share them on Telegram.
                         </p>
-                        <a class="btn btn-success btn-lg" href="${escapeHtml(loginUrl())}">Log in</a>
+                        ${actions}
                     </div>
                 </div>
             </div>
         </div>`;
+    app.querySelector('#switch-account')?.addEventListener('click', switchAccount);
 }
 
 function renderNav() {

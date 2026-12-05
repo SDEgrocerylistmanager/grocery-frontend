@@ -4,6 +4,9 @@ import { config } from './config.js';
 // dropped when the tab is closed. It is never sent anywhere but the
 // orchestrator (see api.js).
 const STORAGE_KEY = 'grocery.token';
+// Name of the last user who logged out, for "Continue as ..." on the login page.
+// localStorage: it survives closing the tab. It is only a name, not a credential.
+const LAST_USER_KEY = 'grocery.lastUser';
 
 // After login the SSO service redirects to
 //   FRONTEND_URL#access_token=...&id_token=...&token_type=Bearer&expires_in=300
@@ -49,21 +52,45 @@ export function getToken() {
     return token;
 }
 
+function usernameFrom(token) {
+    const claims = token && decodeJwtPayload(token);
+    return claims?.preferred_username || claims?.email || null;
+}
+
 // Name to show in the navbar.
 export function currentUsername() {
-    const token = getToken();
-    const claims = token && decodeJwtPayload(token);
-    return claims?.preferred_username || claims?.email || 'User';
+    return usernameFrom(getToken()) || 'User';
+}
+
+// Last user who logged out on this browser, or null.
+export function lastUsername() {
+    return localStorage.getItem(LAST_USER_KEY);
 }
 
 export function loginUrl() {
     return `${config.ssoUrl}/auth/login`;
 }
 
-// Forgets the token and tells main.js to redraw the page.
-// Note: the Authentik session stays open, so the next login may not ask
-// for the password again.
+export function logoutUrl() {
+    return `${config.ssoUrl}/auth/logout`;
+}
+
+// "Log out" button, and expired token: forgets the app token only, then
+// main.js shows the login page. The Authentik session stays open, so
+// "Continue as <user>" logs in again without the password.
 export function logout() {
+    // The stored token may be expired: read the name from it anyway
+    const name = usernameFrom(sessionStorage.getItem(STORAGE_KEY));
+    if (name) localStorage.setItem(LAST_USER_KEY, name);
     sessionStorage.removeItem(STORAGE_KEY);
     window.dispatchEvent(new Event('auth-changed'));
+}
+
+// "Use another account": also ends the Authentik session (through the SSO
+// service). Authentik sends the browser back here, and the next login asks
+// for the credentials, so anyone can log in.
+export function switchAccount() {
+    localStorage.removeItem(LAST_USER_KEY);
+    sessionStorage.removeItem(STORAGE_KEY);
+    window.location.assign(logoutUrl());
 }

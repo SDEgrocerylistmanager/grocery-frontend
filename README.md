@@ -16,7 +16,13 @@ The browser talks only to:
 2. After the login the SSO service redirects to `FRONTEND_URL#access_token=...`.
 3. `js/main.js` reads the token from the hash, keeps it in `sessionStorage` and removes it
    from the URL.
-4. When the token expires, or the orchestrator answers 401, the user is sent back to the login.
+4. The token is reused on every page until it expires; then, or when the orchestrator answers
+   401, the user is sent back to the login.
+5. *Log out* drops only the app token. The login page then offers two choices:
+   - **Continue as &lt;user&gt;**: the Authentik session is still open, so the login needs no
+     password;
+   - **Use another account**: opens `SSO_URL/auth/logout`, which ends the Authentik session and
+     comes back here; the next login asks for the credentials, so anyone can log in.
 
 For this to work, the SSO service needs `FRONTEND_URL` set to this app's address, for example
 `http://localhost:8000/`.

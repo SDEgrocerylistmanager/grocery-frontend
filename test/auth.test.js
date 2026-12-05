@@ -35,3 +35,8 @@ test('isExpired compares exp with the current time', () => {
     assert.equal(isExpired(token, 1000), true);
     assert.equal(isExpired(fakeJwt({ sub: 'no exp' }), 0), true);
 });
+
+test('logoutUrl goes through the SSO service', async () => {
+    const { logoutUrl } = await import('../js/auth.js');
+    assert.equal(logoutUrl(), 'http://localhost:8002/auth/logout');
+});
