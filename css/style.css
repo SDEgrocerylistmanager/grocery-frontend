@@ -1,0 +1,16 @@
+/* Bootstrap does most of the work: only small adjustments here. */
+
+.quantity-input {
+    width: 5.5rem;
+}
+
+.category-select {
+    width: 11rem;
+}
+
+/* On phones the item controls go under the item name */
+@media (max-width: 575.98px) {
+    .category-select {
+        width: 100%;
+    }
+}

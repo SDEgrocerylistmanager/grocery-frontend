@@ -1,0 +1,23 @@
+# The nginx image fills ${ORCHESTRATOR_URL} with envsubst at startup and
+# writes the result to /etc/nginx/conf.d/default.conf.
+server {
+    listen 8000;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # The page may load scripts and styles only from itself and the Bootstrap
+    # CDN, and call only the orchestrator.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src ${ORCHESTRATOR_URL}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+
+    location = /health {
+        default_type application/json;
+        return 200 '{"status":"ok"}';
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}

@@ -1,6 +1,86 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE.md)
 
-# Grocery List Manager
+# Grocery Frontend
+
+Responsive web UI of the Grocery List Manager. It is plain JavaScript (ES modules) with
+[Bootstrap 5](https://getbootstrap.com/) from a CDN, with no framework and no build step.
+The browser talks only to:
+
+- the **SSO service** (`/auth/login`) to log in through Authentik;
+- the **Grocery Orchestrator** (`/api/v1/...`) for everything else, sending the token as
+  `Authorization: Bearer`.
+
+## How the login works
+
+1. *Log in* opens `SSO_URL/auth/login`, which redirects to Authentik.
+2. After the login the SSO service redirects to `FRONTEND_URL#access_token=...`.
+3. `js/main.js` reads the token from the hash, keeps it in `sessionStorage` and removes it
+   from the URL.
+4. When the token expires, or the orchestrator answers 401, the user is sent back to the login.
+
+For this to work, the SSO service needs `FRONTEND_URL` set to this app's address, for example
+`http://localhost:8000/`.
+
+## Linking Telegram
+
+The bot token (`TELEGRAM_BOT_TOKEN`) is a server secret, set once in `grocery-deploy/.env`; users
+never see it. Each user links their own **chat id** instead. If they press *Share on Telegram*
+before linking, the orchestrator answers `409` and a pop-up asks them to press **Start** in the bot
+and paste the number the bot sends back. The chat id is saved in their profile
+(`PUT /api/v1/me/telegram`) and the list is sent right away. The *Telegram* page in the navbar
+shows the linked chat and lets them change or unlink it.
+
+## Structure
+
+| File | Role |
+|---|---|
+| `index.html` | Page shell: navbar, alert box, `#app` container |
+| `js/main.js` | Router (`#/`, `#/lists/:id`, `#/settings`) and handling of the login callback |
+| `js/auth.js` | Token: read from the hash, store, expiry, logout |
+| `js/api.js` | `fetch` wrapper and one function per orchestrator endpoint |
+| `js/lists.js` | Lists page and list detail (items, categorize, share on Telegram) |
+| `js/settings.js` | Telegram page: linked chat, change, unlink |
+| `js/telegramLink.js` | *Link Telegram* pop-up (markup in `index.html`) |
+| `js/ui.js` | `escapeHtml`, alerts, spinner |
+| `js/config.js` | Service addresses (rewritten when the container starts) |
+
+Each page follows one pattern. The data lives in a variable, `render()` redraws the page from
+it, and a single listener on `#app` handles the `data-action` buttons. User text always goes
+through `escapeHtml()` before it reaches `innerHTML`.
+
+## Run locally
+
+With the rest of the stack running (`grocery-deploy`), serve the folder:
+
+```
+npm start            # python3 -m http.server 8000 -> http://localhost:8000
+```
+
+`js/config.js` already points to `localhost:8004` (orchestrator) and `localhost:8002` (SSO).
+
+## Tests
+
+```
+npm test             # node --test, no dependencies
+```
+
+## Docker
+
+```
+docker build -t grocery-frontend .
+docker run -p 8000:8000 -e ORCHESTRATOR_URL=http://localhost:8004 -e SSO_URL=http://localhost:8002 grocery-frontend
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ORCHESTRATOR_URL` | `http://localhost:8004` | Orchestrator, as the **browser** reaches it |
+| `SSO_URL` | `http://localhost:8002` | SSO service, as the **browser** reaches it |
+| `TELEGRAM_BOT_USERNAME` | empty | Optional. Username of the bot, so the Telegram pop-up can show an *Open the bot* link (`t.me/...`) |
+
+The two URLs are browser-facing addresses, so they never use Docker service names.
+`GET /health` answers `{"status":"ok"}`.
+
+CI runs the tests and, on `master`, publishes `ghcr.io/sdegrocerylistmanager/grocery-frontend`.
 
 ## Authors
 - Palmieri Filippo @FilizZPalm

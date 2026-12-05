@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Grocery List Manager</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+          crossorigin="anonymous">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-body-tertiary">
+    <nav class="navbar navbar-expand bg-success" data-bs-theme="dark">
+        <div class="container">
+            <a class="navbar-brand" href="#/">Grocery List Manager</a>
+            <!-- Filled by main.js when the user is logged in -->
+            <div id="nav-user" class="d-flex align-items-center gap-2"></div>
+        </div>
+    </nav>
+
+    <main class="container py-4">
+        <!-- Error and success messages -->
+        <div id="alerts"></div>
+        <!-- The current page: login, lists, one list, settings -->
+        <div id="app"></div>
+    </main>
+
+    <!-- Pop-up to link Telegram, opened by js/telegramLink.js -->
+    <div class="modal fade" id="telegram-modal" tabindex="-1"
+         aria-labelledby="telegram-modal-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="telegram-modal-title">Link Telegram</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>To receive your lists on Telegram:</p>
+                    <ol>
+                        <li>Open <span data-bot-name>our bot</span> on Telegram and press <strong>Start</strong>.</li>
+                        <li>The bot answers with a number: paste it below.</li>
+                    </ol>
+                    <a class="btn btn-outline-primary w-100 mb-3 d-none" data-bot-link
+                       target="_blank" rel="noopener noreferrer">Open the bot on Telegram</a>
+                    <label for="telegram-chat-id" class="form-label">Your chat id</label>
+                    <input id="telegram-chat-id" name="chat_id" class="form-control" inputmode="numeric"
+                           autocomplete="off" placeholder="e.g. 123456789">
+                    <div class="invalid-feedback" data-error></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success" data-submit>Link</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+            crossorigin="anonymous"></script>
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
