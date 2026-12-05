@@ -1,16 +1,656 @@
-/* Bootstrap does most of the work: only small adjustments here. */
+/*
+ * Look of the app: supermarket signage.
+ * - Department colours, like the signs that hang over the aisles: they tell
+ *   which aisle an item is in, so they are information, not decoration.
+ * - Yellow shelf-edge tag: the quantity, the one loud element of the page.
+ * - Archivo: narrow and bold for signs and titles, normal width for text.
+ * Bootstrap still provides layout helpers, forms and the modal; its CSS
+ * variables are pointed at these colours below.
+ */
 
-.quantity-input {
-    width: 5.5rem;
+:root {
+    --tile: #eef1ec;          /* page background: supermarket floor */
+    --paper: #ffffff;         /* rows and panels */
+    --sign: #0e5a3a;          /* store sign green: header, main buttons */
+    --sign-dark: #0a4630;
+    --sign-wash: #e2ece5;     /* hover on light surfaces */
+    --ink: #1c2321;           /* text */
+    --muted: #59645f;         /* secondary text, 5.2:1 on the tile */
+    --line: #d6ddd7;
+    --line-strong: #b9c3bc;
+    --tag: #ffd23f;           /* shelf price tag */
+    --danger: #a4231c;
+    --danger-wash: #fbeae8;
+
+    /* Departments (white text on each is at least 4.5:1) */
+    --dept-produce: #2f7a34;
+    --dept-meat-fish: #b3261e;
+    --dept-dairy: #1f5fa8;
+    --dept-bakery: #8f5a0f;
+    --dept-pantry: #7a4b2a;
+    --dept-beverages: #11727a;
+    --dept-household: #5e4b9c;
+    --dept-other: #59645f;
+
+    --font: "Archivo Variable", "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --narrow: 72%;            /* font-stretch of signs and titles */
+    --radius: 6px;
+
+    /* Bootstrap */
+    --bs-body-font-family: var(--font);
+    --bs-body-font-size: 1rem;
+    --bs-body-line-height: 1.5;
+    --bs-body-color: var(--ink);
+    --bs-body-bg: var(--tile);
+    --bs-border-color: var(--line);
+    --bs-border-radius: var(--radius);
+    --bs-link-color: var(--sign);
+    --bs-link-color-rgb: 14, 90, 58;
+    --bs-link-hover-color: var(--sign-dark);
+    --bs-link-hover-color-rgb: 10, 70, 48;
+    --bs-focus-ring-color: rgba(14, 90, 58, 0.35);
 }
 
-.category-select {
-    width: 11rem;
+body {
+    font-stretch: 100%;
 }
 
-/* On phones the item controls go under the item name */
+/* Bootstrap paints fields and dialogs with the body colour: keep them paper */
+.form-control,
+.form-select {
+    background-color: var(--paper);
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--sign);
+    box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
+}
+
+/* ------------------------------------------------------------ page frame */
+
+.page-width {
+    max-width: 46rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+}
+
+.page {
+    padding-block: 2rem 4rem;
+}
+
+.site-header {
+    background: var(--sign);
+    color: #fff;
+}
+
+.site-header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3.5rem;
+}
+
+.brand {
+    color: #fff;
+    text-decoration: none;
+    font-size: 1.25rem;
+    font-weight: 800;
+    font-stretch: var(--narrow);
+    letter-spacing: 0.01em;
+}
+
+.brand:hover {
+    color: #fff;
+}
+
+.site-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.nav-name {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.nav-link-sign {
+    color: #fff;
+    background: none;
+    border: 0;
+    padding: 0.25rem 0;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.3em;
+}
+
+.nav-link-sign:hover {
+    color: #fff;
+    text-decoration-color: currentColor;
+}
+
+.brand:focus-visible,
+.nav-link-sign:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+    border-radius: 2px;
+}
+
+/* ------------------------------------------------------------ type */
+
+.page-title {
+    margin: 0;
+    font-size: 2.25rem;
+    line-height: 1.05;
+    font-weight: 800;
+    font-stretch: var(--narrow);
+    letter-spacing: -0.005em;
+    overflow-wrap: anywhere;
+}
+
+.back-link {
+    display: inline-block;
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.back-link::before {
+    content: "‹ ";
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+.empty-note {
+    margin: 1.5rem 0 0;
+    padding: 1.25rem;
+    color: var(--muted);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+}
+
+/* ------------------------------------------------------------ buttons */
+
+.btn {
+    font-weight: 600;
+}
+
+.btn-sign {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--sign);
+    --bs-btn-border-color: var(--sign);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--sign-dark);
+    --bs-btn-hover-border-color: var(--sign-dark);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--sign-dark);
+    --bs-btn-active-border-color: var(--sign-dark);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--sign);
+    --bs-btn-disabled-border-color: var(--sign);
+    --bs-btn-focus-shadow-rgb: 14, 90, 58;
+    font-weight: 700;
+}
+
+.btn-quiet {
+    --bs-btn-color: var(--sign);
+    --bs-btn-bg: var(--paper);
+    --bs-btn-border-color: var(--line-strong);
+    --bs-btn-hover-color: var(--sign-dark);
+    --bs-btn-hover-bg: var(--sign-wash);
+    --bs-btn-hover-border-color: var(--sign);
+    --bs-btn-active-color: var(--sign-dark);
+    --bs-btn-active-bg: var(--sign-wash);
+    --bs-btn-active-border-color: var(--sign);
+    --bs-btn-focus-shadow-rgb: 14, 90, 58;
+}
+
+.btn-quiet-danger {
+    --bs-btn-color: var(--danger);
+    --bs-btn-hover-color: var(--danger);
+    --bs-btn-hover-bg: var(--danger-wash);
+    --bs-btn-hover-border-color: var(--danger);
+    --bs-btn-active-color: var(--danger);
+    --bs-btn-active-bg: var(--danger-wash);
+    --bs-btn-active-border-color: var(--danger);
+    --bs-btn-focus-shadow-rgb: 164, 35, 28;
+}
+
+/* ------------------------------------------------------------ forms */
+
+.add-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block: 1.25rem 1.75rem;
+}
+
+.add-bar .form-control {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Quantity as a yellow shelf tag: the arrow on the left and the punched hole
+   are drawn by the wrapper, so the focus outline of the input is never cut. */
+.qty-tag {
+    --tag-height: 2rem;
+    position: relative;
+    display: inline-flex;
+    margin-left: 0.65rem;
+}
+
+.qty-tag::before {
+    content: "";
+    position: absolute;
+    left: -0.65rem;
+    top: 0;
+    border-top: calc(var(--tag-height) / 2) solid transparent;
+    border-bottom: calc(var(--tag-height) / 2) solid transparent;
+    border-right: 0.65rem solid var(--tag);
+}
+
+.qty-tag::after {
+    content: "";
+    position: absolute;
+    left: -0.2rem;
+    top: calc(50% - 0.15rem);
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 50%;
+    background: var(--paper);
+}
+
+.qty-tag-lg {
+    --tag-height: calc(1.5em + 0.75rem + 2px); /* height of a Bootstrap input */
+}
+
+.qty-tag-lg::after {
+    background: var(--tile);
+}
+
+.qty-input {
+    width: 3.75rem;
+    height: var(--tag-height);
+    padding: 0 0.4rem 0 0.25rem;
+    border: 0;
+    border-radius: 0 4px 4px 0;
+    background: var(--tag);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.qty-input::-webkit-outer-spin-button,
+.qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.qty-input:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ all lists */
+
+.list-index {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.list-index li + li {
+    border-top: 1px solid var(--line);
+}
+
+.list-link {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 1rem;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.list-index li:first-child .list-link {
+    border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.list-index li:last-child .list-link {
+    border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.list-link:hover {
+    color: var(--ink);
+    background: var(--sign-wash);
+}
+
+.list-link:focus-visible {
+    outline: 2px solid var(--sign);
+    outline-offset: -2px;
+}
+
+.list-link-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-stretch: var(--narrow);
+    overflow-wrap: anywhere;
+}
+
+.list-link-date {
+    flex-shrink: 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+/* ------------------------------------------------------------ one list */
+
+.list-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+}
+
+.list-tools {
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* An aisle: the department sign, then its items on a paper strip edged in
+   the same colour */
+.aisle {
+    --dept: var(--dept-other);
+    margin-bottom: 1.25rem;
+}
+
+.dept-produce { --dept: var(--dept-produce); }
+.dept-meat-fish { --dept: var(--dept-meat-fish); }
+.dept-dairy { --dept: var(--dept-dairy); }
+.dept-bakery { --dept: var(--dept-bakery); }
+.dept-pantry { --dept: var(--dept-pantry); }
+.dept-beverages { --dept: var(--dept-beverages); }
+.dept-household { --dept: var(--dept-household); }
+.dept-other { --dept: var(--dept-other); }
+
+.aisle-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.aisle-sign {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.3rem 0.8rem;
+    background: var(--dept);
+    color: #fff;
+    border-radius: 4px 4px 0 0;
+    font-size: 1rem;
+    font-weight: 750;
+    font-stretch: var(--narrow);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.aisle-count {
+    min-width: 1.5em;
+    padding: 0 0.4em;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    font-size: 0.8125rem;
+    letter-spacing: 0;
+    text-align: center;
+}
+
+.aisle-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--dept);
+    border-radius: 0 var(--radius) var(--radius) var(--radius);
+}
+
+/* Items with no department yet: a sign still to be hung */
+.aisle-unsorted .aisle-sign {
+    background: transparent;
+    color: var(--ink);
+    border: 1px dashed var(--line-strong);
+    border-bottom: 0;
+}
+
+.aisle-unsorted .aisle-count {
+    background: var(--line);
+}
+
+.aisle-unsorted .aisle-items {
+    border-left: 4px dashed var(--line-strong);
+}
+
+.aisle-unsorted .aisle-head .btn {
+    margin-bottom: 0.25rem;
+}
+
+.item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 10.5rem auto;
+    grid-template-areas: "name qty dept remove";
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.85rem;
+}
+
+.item + .item {
+    border-top: 1px solid var(--line);
+}
+
+.item-name {
+    grid-area: name;
+    overflow-wrap: anywhere;
+}
+
+.item .qty-tag {
+    grid-area: qty;
+}
+
+.item-dept {
+    grid-area: dept;
+}
+
+.btn-remove {
+    grid-area: remove;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--muted);
+    font-size: 1.375rem;
+    line-height: 1;
+}
+
+.btn-remove:hover {
+    color: var(--danger);
+    background: var(--danger-wash);
+}
+
+.btn-remove:focus-visible {
+    outline: 2px solid var(--sign);
+    outline-offset: 1px;
+}
+
+.list-footer {
+    margin-top: 1.75rem;
+}
+
+/* The one animation: after "Sort into departments" the items that moved
+   arrive in their aisle */
+@keyframes arrive {
+    from {
+        transform: translateX(-0.5rem);
+        background-color: #fff3c4;
+    }
+    to {
+        transform: none;
+        background-color: transparent;
+    }
+}
+
+.item-arrived {
+    animation: arrive 0.7s ease-out both;
+}
+
+/* ------------------------------------------------------------ entrance (login) */
+
+.entrance {
+    max-width: 36rem;
+    padding-block: 2.5rem 1rem;
+}
+
+.entrance-title {
+    margin: 0 0 1rem;
+    color: var(--sign);
+    font-size: clamp(2.5rem, 7vw, 3.75rem);
+    line-height: 0.98;
+    font-weight: 800;
+    font-stretch: 62%;
+    letter-spacing: -0.01em;
+}
+
+.entrance-text {
+    max-width: 32rem;
+    margin-bottom: 1.75rem;
+    color: var(--muted);
+    font-size: 1.125rem;
+}
+
+.entrance-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.entrance-aisles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 3rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.entrance-aisles li {
+    padding: 0.2rem 0.6rem;
+    border-radius: 3px;
+    background: var(--dept);
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 750;
+    font-stretch: var(--narrow);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------ panels, modal, misc */
+
+.panel {
+    margin-top: 1.25rem;
+    padding: 1.25rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.panel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.chat-id {
+    padding: 0.05rem 0.35rem;
+    border-radius: 3px;
+    background: var(--tile);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.modal-content {
+    --bs-modal-bg: var(--paper);
+    border-radius: 8px;
+}
+
+.modal-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    font-stretch: var(--narrow);
+}
+
+.loading {
+    display: flex;
+    justify-content: center;
+    padding-block: 3rem;
+    color: var(--sign);
+}
+
+.alert {
+    border-radius: var(--radius);
+}
+
+/* ------------------------------------------------------------ small screens */
+
 @media (max-width: 575.98px) {
-    .category-select {
-        width: 100%;
+    .page {
+        padding-block: 1.25rem 3rem;
+    }
+
+    .page-title {
+        font-size: 1.875rem;
+    }
+
+    .add-bar {
+        flex-wrap: wrap;
+    }
+
+    .add-bar .form-control {
+        flex-basis: 100%;
+    }
+
+    .add-bar .btn {
+        flex: 1;
+    }
+
+    /* Name, quantity and remove on one line, the department under them */
+    .item {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas:
+            "name qty remove"
+            "dept dept dept";
+        row-gap: 0.4rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .item-arrived {
+        animation: none;
     }
 }

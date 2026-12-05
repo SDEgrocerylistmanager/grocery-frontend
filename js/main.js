@@ -22,34 +22,32 @@ function renderLogin() {
     navUser.innerHTML = '';
     const last = lastUsername();
     const actions = last
-        ? `<a class="btn btn-success btn-lg w-100 mb-2" href="${escapeHtml(loginUrl())}">
-               Continue as <strong>${escapeHtml(last)}</strong>
-           </a>
-           <button class="btn btn-outline-secondary w-100" id="switch-account">Use another account</button>`
-        : `<a class="btn btn-success btn-lg" href="${escapeHtml(loginUrl())}">Log in</a>`;
+        ? `<a class="btn btn-sign btn-lg" href="${escapeHtml(loginUrl())}">Continue as ${escapeHtml(last)}</a>
+           <button class="btn btn-quiet" id="switch-account">Use another account</button>`
+        : `<a class="btn btn-sign btn-lg" href="${escapeHtml(loginUrl())}">Log in</a>`;
     app.innerHTML = `
-        <div class="row justify-content-center">
-            <div class="col-md-6 col-lg-5">
-                <div class="card shadow-sm text-center">
-                    <div class="card-body p-4">
-                        <h1 class="h4">${last ? 'Welcome back' : 'Welcome'}</h1>
-                        <p class="text-body-secondary">
-                            Create your grocery lists, sort them by supermarket department
-                            and share them on Telegram.
-                        </p>
-                        ${actions}
-                    </div>
-                </div>
-            </div>
-        </div>`;
+        <section class="entrance">
+            <h1 class="entrance-title">${last ? 'Welcome back' : 'Your shopping list, in aisle order'}</h1>
+            <p class="entrance-text">
+                Write down what you need, let the app sort it by supermarket department,
+                and send the list to your phone on Telegram.
+            </p>
+            <div class="entrance-actions">${actions}</div>
+            <ul class="entrance-aisles" aria-hidden="true">
+                <li class="dept-produce">Produce</li><li class="dept-meat-fish">Meat &amp; Fish</li>
+                <li class="dept-dairy">Dairy</li><li class="dept-bakery">Bakery</li>
+                <li class="dept-pantry">Pantry</li><li class="dept-beverages">Beverages</li>
+                <li class="dept-household">Household</li>
+            </ul>
+        </section>`;
     app.querySelector('#switch-account')?.addEventListener('click', switchAccount);
 }
 
 function renderNav() {
     navUser.innerHTML = `
-        <span class="navbar-text d-none d-sm-inline">${escapeHtml(currentUsername())}</span>
-        <a class="btn btn-sm btn-outline-light" href="#/settings">Telegram</a>
-        <button class="btn btn-sm btn-light" id="logout">Log out</button>`;
+        <span class="nav-name d-none d-sm-inline">${escapeHtml(currentUsername())}</span>
+        <a class="nav-link-sign" href="#/settings">Telegram</a>
+        <button class="nav-link-sign" id="logout">Log out</button>`;
     navUser.querySelector('#logout').onclick = logout;
 }
 

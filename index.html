@@ -8,18 +8,23 @@
           href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
           crossorigin="anonymous">
+    <!-- Archivo, variable weight and width: narrow and bold for the signs, normal for text -->
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/@fontsource-variable/archivo@5.3.0/wdth.css"
+          integrity="sha384-vjcJagy/QG7TVWEpv/BSGwmn+C7DviTSwDEGbRW7XomYit1xRqvEa1tOvwsdZUqe"
+          crossorigin="anonymous">
     <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="bg-body-tertiary">
-    <nav class="navbar navbar-expand bg-success" data-bs-theme="dark">
-        <div class="container">
-            <a class="navbar-brand" href="#/">Grocery List Manager</a>
+<body>
+    <header class="site-header">
+        <div class="page-width site-header-inner">
+            <a class="brand" href="#/">Grocery List Manager</a>
             <!-- Filled by main.js when the user is logged in -->
-            <div id="nav-user" class="d-flex align-items-center gap-2"></div>
+            <nav id="nav-user" class="site-nav" aria-label="Account"></nav>
         </div>
-    </nav>
+    </header>
 
-    <main class="container py-4">
+    <main class="page-width page">
         <!-- Error and success messages -->
         <div id="alerts"></div>
         <!-- The current page: login, lists, one list, settings -->
@@ -32,7 +37,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <form class="modal-content" novalidate>
                 <div class="modal-header">
-                    <h2 class="modal-title fs-5" id="telegram-modal-title">Link Telegram</h2>
+                    <h2 class="modal-title" id="telegram-modal-title">Link Telegram</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -41,7 +46,7 @@
                         <li>Open <span data-bot-name>our bot</span> on Telegram and press <strong>Start</strong>.</li>
                         <li>The bot answers with a number: paste it below.</li>
                     </ol>
-                    <a class="btn btn-outline-primary w-100 mb-3 d-none" data-bot-link
+                    <a class="btn btn-quiet w-100 mb-3 d-none" data-bot-link
                        target="_blank" rel="noopener noreferrer">Open the bot on Telegram</a>
                     <label for="telegram-chat-id" class="form-label">Your chat id</label>
                     <input id="telegram-chat-id" name="chat_id" class="form-control" inputmode="numeric"
@@ -49,8 +54,8 @@
                     <div class="invalid-feedback" data-error></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-success" data-submit>Link</button>
+                    <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sign" data-submit>Link</button>
                 </div>
             </form>
         </div>

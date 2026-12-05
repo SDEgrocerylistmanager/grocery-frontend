@@ -16,22 +16,24 @@ export async function renderListsPage(app, isCurrent) {
 
     function render() {
         const rows = lists.map((list) => `
-            <a href="#/lists/${list.id}"
-               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                <span class="fw-semibold">${escapeHtml(list.list_name)}</span>
-                <small class="text-body-secondary">${formatDate(list.last_ts)}</small>
-            </a>`).join('');
+            <li>
+                <a href="#/lists/${list.id}" class="list-link">
+                    <span class="list-link-name">${escapeHtml(list.list_name)}</span>
+                    <span class="list-link-date">${list.last_ts ? `Last item ${formatDate(list.last_ts)}` : 'Empty'}</span>
+                </a>
+            </li>`).join('');
 
         app.innerHTML = `
-            <h1 class="h3 mb-3">My lists</h1>
-            <form data-action="create" class="input-group mb-4">
-                <input name="name" class="form-control" placeholder="New list, e.g. Weekly groceries"
-                       maxlength="200" required>
-                <button class="btn btn-success">Create</button>
+            <h1 class="page-title">My lists</h1>
+            <form data-action="create" class="add-bar">
+                <label class="visually-hidden" for="new-list-name">Name of the new list</label>
+                <input id="new-list-name" name="name" class="form-control"
+                       placeholder="New list, e.g. Weekly groceries" maxlength="200" required>
+                <button class="btn btn-sign">Create list</button>
             </form>
             ${lists.length
-                ? `<div class="list-group">${rows}</div>`
-                : '<p class="text-body-secondary">No lists yet: create the first one above.</p>'}`;
+                ? `<ul class="list-index">${rows}</ul>`
+                : '<p class="empty-note">No lists yet. Give your first one a name above.</p>'}`;
     }
 
     app.onsubmit = async (event) => {
@@ -69,53 +71,81 @@ export async function renderListPage(app, listId, isCurrent) {
             `<option ${d === selected ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('');
     }
 
+    // Items that "Categorize" has just sorted: they get a short arrival
+    // animation in their department (presentation only)
+    let justSorted = new Set();
+
     function itemRow(item) {
+        const name = escapeHtml(item.item_name);
         return `
-            <li class="list-group-item d-flex flex-wrap gap-2 align-items-center" data-item-id="${item.id}">
-                <span class="flex-grow-1">${escapeHtml(item.item_name)}</span>
-                <input type="number" min="0" step="any" class="form-control form-control-sm quantity-input"
-                       data-action="quantity" value="${escapeHtml(item.quantity)}" aria-label="Quantity">
-                <select class="form-select form-select-sm category-select" data-action="category"
-                        aria-label="Department">${categoryOptions(item.category)}</select>
-                <button class="btn btn-sm btn-outline-danger" data-action="delete-item"
-                        aria-label="Delete ${escapeHtml(item.item_name)}">&times;</button>
+            <li class="item${justSorted.has(item.id) ? ' item-arrived' : ''}" data-item-id="${item.id}">
+                <span class="item-name">${name}</span>
+                <span class="qty-tag">
+                    <input type="number" min="0" step="any" inputmode="decimal" class="qty-input"
+                           data-action="quantity" value="${escapeHtml(item.quantity)}"
+                           aria-label="Quantity of ${name}">
+                </span>
+                <select class="form-select form-select-sm item-dept" data-action="category"
+                        aria-label="Department of ${name}">${categoryOptions(item.category)}</select>
+                <button class="btn-remove" data-action="delete-item" aria-label="Remove ${name}"
+                        title="Remove">&times;</button>
             </li>`;
+    }
+
+    // One "aisle" per department, in the store order of the categorizer;
+    // the items with no department yet come first, with the Categorize button
+    function aisles() {
+        const groups = groupByDepartment(list.items, departments);
+        return groups.map((group) => {
+            const unsorted = group.department === null;
+            const heading = unsorted
+                ? `<h2 class="aisle-sign">
+                       <span>Not sorted yet</span><span class="aisle-count">${group.items.length}</span>
+                   </h2>
+                   <button class="btn btn-quiet btn-sm" data-action="categorize">Sort into departments</button>`
+                : `<h2 class="aisle-sign">
+                       <span>${escapeHtml(group.department)}</span>
+                       <span class="aisle-count">${group.items.length}</span>
+                   </h2>`;
+            return `
+                <section class="aisle ${unsorted ? 'aisle-unsorted' : `dept-${departmentSlug(group.department)}`}"
+                         aria-label="${unsorted ? 'Not sorted yet' : escapeHtml(group.department)}">
+                    <div class="aisle-head">${heading}</div>
+                    <ul class="aisle-items">${group.items.map(itemRow).join('')}</ul>
+                </section>`;
+        }).join('');
     }
 
     function render() {
         app.innerHTML = `
-            <a href="#/" class="btn btn-link px-0 mb-2">&larr; All lists</a>
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <h1 class="h3 mb-0">${escapeHtml(list.list_name)}</h1>
-                <div class="d-flex flex-wrap gap-2">
-                    <button class="btn btn-outline-secondary btn-sm" data-action="rename">Rename</button>
-                    <button class="btn btn-outline-danger btn-sm" data-action="delete-list">Delete</button>
+            <a href="#/" class="back-link">All lists</a>
+            <div class="list-head">
+                <h1 class="page-title">${escapeHtml(list.list_name)}</h1>
+                <div class="list-tools">
+                    <button class="btn btn-quiet btn-sm" data-action="rename">Rename</button>
+                    <button class="btn btn-quiet btn-quiet-danger btn-sm" data-action="delete-list">Delete list</button>
                 </div>
             </div>
 
-            <form data-action="add-item" class="row g-2 mb-3">
-                <div class="col-12 col-sm">
-                    <input name="item_name" class="form-control"
-                           placeholder="Add items, e.g. Milk, Eggs, Bread"
-                           aria-label="Items to add, separated by commas" maxlength="4000" required>
-                </div>
-                <div class="col-6 col-sm-auto">
-                    <input name="quantity" type="number" min="0" step="any" value="1"
-                           class="form-control quantity-input" aria-label="Quantity">
-                </div>
-                <div class="col-6 col-sm-auto">
-                    <button class="btn btn-success w-100">Add</button>
-                </div>
+            <form data-action="add-item" class="add-bar">
+                <label class="visually-hidden" for="new-items">Items to add, separated by commas</label>
+                <input id="new-items" name="item_name" class="form-control"
+                       placeholder="Add items, e.g. Milk, Eggs, Bread" maxlength="4000" required>
+                <label class="visually-hidden" for="new-qty">Quantity</label>
+                <span class="qty-tag qty-tag-lg">
+                    <input id="new-qty" name="quantity" type="number" min="0" step="any" value="1"
+                           inputmode="decimal" class="qty-input">
+                </span>
+                <button class="btn btn-sign">Add</button>
             </form>
 
             ${list.items.length
-                ? `<ul class="list-group mb-3">${list.items.map(itemRow).join('')}</ul>`
-                : '<p class="text-body-secondary">This list is empty.</p>'}
-
-            <div class="d-flex flex-wrap gap-2">
-                <button class="btn btn-primary" data-action="categorize">Categorize items</button>
-                <button class="btn btn-info" data-action="share">Share on Telegram</button>
-            </div>`;
+                ? `<div class="aisles">${aisles()}</div>
+                   <div class="list-footer">
+                       <button class="btn btn-sign" data-action="share">Share on Telegram</button>
+                   </div>`
+                : '<p class="empty-note">This list is empty. Add what you need above: separate several items with commas.</p>'}`;
+        justSorted = new Set();
     }
 
     // 409 = Telegram not linked yet: ask for the chat id, then try once more
@@ -167,11 +197,13 @@ export async function renderListPage(app, listId, isCurrent) {
         case 'categorize': {
             const result = await withErrors(() => Api.categorize(list.id));
             if (!result) return;
+            const unsortedBefore = new Set(list.items.filter((i) => !i.category).map((i) => i.id));
             list.items = result.data.items;
+            justSorted = new Set(list.items.filter((i) => i.category && unsortedBefore.has(i.id)).map((i) => i.id));
             render();
             const { categorized, failed } = result.data.summary;
-            showAlert(`${categorized} item(s) categorized`
-                + (failed.length ? `, ${failed.length} failed: try again.` : '.'),
+            showAlert(`${categorized} item(s) sorted into departments`
+                + (failed.length ? `, ${failed.length} not sorted: press the button again.` : '.'),
                 failed.length ? 'warning' : 'success');
             break;
         }
@@ -263,6 +295,25 @@ export function splitItemNames(text) {
         }
     }
     return names;
+}
+
+// Items grouped for display: first the ones with no department (department
+// null), then one group per department in the given order; departments not in
+// the list (if any) come last. Empty groups are left out.
+export function groupByDepartment(items, departments) {
+    const order = [null, ...departments];
+    const groups = new Map(order.map((d) => [d, []]));
+    for (const item of items) {
+        const key = item.category || null;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+    }
+    return [...groups].filter(([, list]) => list.length).map(([department, list]) => ({ department, items: list }));
+}
+
+// "Meat & Fish" -> "meat-fish": CSS class of the department colour
+export function departmentSlug(department) {
+    return String(department).toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
 }
 
 function formatDate(iso) {

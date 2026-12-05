@@ -28,10 +28,9 @@ export function clearAlert() {
 
 export function spinner() {
     return `
-        <div class="text-center py-5">
-            <div class="spinner-border text-success" role="status">
-                <span class="visually-hidden">Loading...</span>
-            </div>
+        <div class="loading" role="status">
+            <div class="spinner-border" aria-hidden="true"></div>
+            <span class="visually-hidden">Loading</span>
         </div>`;
 }
 

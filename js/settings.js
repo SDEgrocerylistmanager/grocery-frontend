@@ -9,17 +9,19 @@ export async function renderSettingsPage(app, isCurrent) {
 
     function render() {
         app.innerHTML = `
-            <a href="#/" class="btn btn-link px-0 mb-2">&larr; All lists</a>
-            <h1 class="h3 mb-3">Telegram</h1>
-            <div class="card">
-                <div class="card-body">
-                    ${chatId
-                        ? `<p>Your lists are sent to the chat <code>${escapeHtml(chatId)}</code>.</p>
-                           <button class="btn btn-outline-secondary" data-action="link">Change chat</button>
-                           <button class="btn btn-outline-danger" data-action="unlink">Unlink</button>`
-                        : `<p>Telegram is not linked yet: link it to share your lists there.</p>
-                           <button class="btn btn-success" data-action="link">Link Telegram</button>`}
-                </div>
+            <a href="#/" class="back-link">All lists</a>
+            <h1 class="page-title">Telegram</h1>
+            <div class="panel">
+                ${chatId
+                    ? `<p>Your lists are sent to the Telegram chat <span class="chat-id">${escapeHtml(chatId)}</span>.</p>
+                       <div class="panel-actions">
+                           <button class="btn btn-quiet" data-action="link">Change chat</button>
+                           <button class="btn btn-quiet btn-quiet-danger" data-action="unlink">Unlink</button>
+                       </div>`
+                    : `<p>Telegram is not linked yet. Link it to send your lists to your phone.</p>
+                       <div class="panel-actions">
+                           <button class="btn btn-sign" data-action="link">Link Telegram</button>
+                       </div>`}
             </div>`;
     }
 
