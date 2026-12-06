@@ -1,6 +1,6 @@
 import { Api } from './api.js';
 import { askTelegramLink } from './telegramLink.js';
-import { escapeHtml, showAlert, spinner, withErrors } from './ui.js';
+import { escapeHtml, showToast, spinner, withErrors } from './ui.js';
 
 // Settings page: shows whether Telegram is linked. Linking uses the same
 // pop-up as "Share on Telegram" (see telegramLink.js).
@@ -33,7 +33,7 @@ export async function renderSettingsPage(app, isCurrent) {
             if (!me || !isCurrent()) return;
             chatId = me.data.telegram_chat_id;
             render();
-            showAlert('Telegram linked: you can now share your lists.', 'success');
+            showToast('Telegram linked: you can now share your lists.');
         } else if (action === 'unlink') {
             if (await withErrors(() => Api.unlinkTelegram()) === null) {
                 chatId = null;

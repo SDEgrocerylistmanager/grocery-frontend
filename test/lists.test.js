@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { splitItemNames } from '../js/lists.js';
+import { splitItemNames, suggestFavorites } from '../js/lists.js';
 
 test('splitItemNames splits a pasted list on commas, semicolons and new lines', () => {
     assert.deepEqual(splitItemNames('Milk, Bananas;Bread\nOrange juice'),
@@ -37,4 +37,34 @@ test('departmentSlug makes CSS class names', async () => {
     const { departmentSlug } = await import('../js/lists.js');
     assert.equal(departmentSlug('Meat & Fish'), 'meat-fish');
     assert.equal(departmentSlug('Produce'), 'produce');
+});
+
+const recent = [
+    { name: 'Milk', category: 'Dairy' },
+    { name: 'Greek yogurt', category: 'Dairy' },
+    { name: 'Bread', category: 'Bakery' },
+    { name: 'Garlic bread', category: null },
+    { name: 'Bananas', category: 'Produce' },
+];
+const names = (products) => products.map((p) => p.name);
+
+test('suggestFavorites leaves out what is already in the list', () => {
+    const items = [{ item_name: 'milk' }, { item_name: 'Bananas' }];
+    assert.deepEqual(names(suggestFavorites(recent, items, '')), ['Greek yogurt', 'Bread', 'Garlic bread']);
+});
+
+test('suggestFavorites filters by the text after the last comma', () => {
+    assert.deepEqual(names(suggestFavorites(recent, [], 'Eggs, bre')), ['Bread', 'Garlic bread']);
+    assert.deepEqual(names(suggestFavorites(recent, [], 'yog')), ['Greek yogurt']);
+    assert.deepEqual(names(suggestFavorites(recent, [], 'xyz')), []);
+});
+
+test('suggestFavorites puts names starting with the text first', () => {
+    const list = [{ name: 'Garlic bread' }, { name: 'Bread' }];
+    assert.deepEqual(names(suggestFavorites(list, [], 'bread')), ['Bread', 'Garlic bread']);
+});
+
+test('suggestFavorites skips products already typed and keeps at most max', () => {
+    assert.deepEqual(names(suggestFavorites(recent, [], 'bread, ')), ['Milk', 'Greek yogurt', 'Garlic bread', 'Bananas']);
+    assert.equal(suggestFavorites(recent, [], '', 2).length, 2);
 });

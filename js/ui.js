@@ -22,8 +22,60 @@ export function showAlert(message, type = 'danger') {
         </div>`;
 }
 
+// Called on every page change: also takes away the notice at the bottom
 export function clearAlert() {
     document.querySelector('#alerts').innerHTML = '';
+    hideToast();
+}
+
+// A short notice at the bottom of the screen, gone after a few seconds:
+// for things that went well ("Removed milk."), optionally with one action
+// ("Undo"). Errors stay in showAlert, at the top, until closed.
+let toastTimer = null;
+
+export function showToast(message, { actionLabel = null, onAction = null, timeout = 6000 } = {}) {
+    const area = document.querySelector('#toasts');
+    clearTimeout(toastTimer);
+    area.innerHTML = `
+        <div class="toast-note">
+            <span class="toast-text">${escapeHtml(message)}</span>
+            ${actionLabel ? `<button type="button" class="toast-action">${escapeHtml(actionLabel)}</button>` : ''}
+            <button type="button" class="btn-close btn-close-white" aria-label="Close"></button>
+        </div>`;
+    area.querySelector('.btn-close').onclick = hideToast;
+    const action = area.querySelector('.toast-action');
+    if (action) {
+        action.onclick = () => {
+            hideToast();
+            onAction();
+        };
+    }
+    toastTimer = setTimeout(hideToast, timeout);
+}
+
+export function hideToast() {
+    clearTimeout(toastTimer);
+    const area = document.querySelector('#toasts');
+    if (area) area.innerHTML = '';
+}
+
+// Error under one of the add bars, instead of the browser's own bubble
+// ("Please fill out this field", in the language of the browser). The box is
+// the element with id "<id of the bar's main field>-error". It goes away as
+// soon as the field changes.
+export function showFieldError(input, message, boxId = `${input.id}-error`) {
+    const box = document.getElementById(boxId);
+    box.textContent = message;
+    box.hidden = false;
+    input.classList.add('is-invalid');
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', boxId);
+    input.focus();
+    input.addEventListener('input', () => {
+        box.hidden = true;
+        input.classList.remove('is-invalid');
+        input.removeAttribute('aria-invalid');
+    }, { once: true });
 }
 
 export function spinner() {

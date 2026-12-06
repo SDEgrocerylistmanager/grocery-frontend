@@ -1,6 +1,9 @@
 import { Api } from './api.js';
+import { openDialog } from './dialog.js';
 import { askTelegramLink } from './telegramLink.js';
-import { escapeHtml, showAlert, spinner, withErrors } from './ui.js';
+import {
+    escapeHtml, showAlert, showFieldError, showToast, spinner, withErrors,
+} from './ui.js';
 
 // The pattern used by every page:
 //   1. the data lives in a variable (state)
@@ -25,12 +28,13 @@ export async function renderListsPage(app, isCurrent) {
 
         app.innerHTML = `
             <h1 class="page-title">My lists</h1>
-            <form data-action="create" class="add-bar">
+            <form data-action="create" class="add-bar" novalidate>
                 <label class="visually-hidden" for="new-list-name">Name of the new list</label>
                 <input id="new-list-name" name="name" class="form-control"
                        placeholder="New list, e.g. Weekly groceries" maxlength="200" required>
                 <button class="btn btn-sign">Create list</button>
             </form>
+            <p id="new-list-name-error" class="bar-error" hidden></p>
             ${lists.length
                 ? `<ul class="list-index">${rows}</ul>`
                 : '<p class="empty-note">No lists yet. Give your first one a name above.</p>'}`;
@@ -40,7 +44,10 @@ export async function renderListsPage(app, isCurrent) {
         event.preventDefault();
         if (event.target.dataset.action !== 'create') return;
         const name = new FormData(event.target).get('name').trim();
-        if (!name) return;
+        if (!name) {
+            showFieldError(event.target.elements.name, 'Give the list a name, e.g. Weekly groceries.');
+            return;
+        }
         const created = await withErrors(() => Api.createList(name));
         if (created) location.hash = `#/lists/${created.data.id}`;
     };
@@ -64,6 +71,7 @@ async function loadDepartments() {
 export async function renderListPage(app, listId, isCurrent) {
     let list = null;         // { id, list_name, items: [...] }
     let departments = [];
+    let favorites = [];      // products used before: [{ name, category, last_used }]
 
     function categoryOptions(selected) {
         const none = `<option value="" ${selected ? '' : 'selected'}>No category</option>`;
@@ -127,10 +135,18 @@ export async function renderListPage(app, listId, isCurrent) {
                 </div>
             </div>
 
-            <form data-action="add-item" class="add-bar">
+            <form data-action="add-item" class="add-bar" novalidate>
                 <label class="visually-hidden" for="new-items">Items to add, separated by commas</label>
-                <input id="new-items" name="item_name" class="form-control"
-                       placeholder="Add items, e.g. Milk, Eggs, Bread" maxlength="4000" required>
+                <div class="add-field">
+                    <input id="new-items" name="item_name" class="form-control"
+                           placeholder="Add items, e.g. Milk, Eggs, Bread" maxlength="4000" required
+                           autocomplete="off" role="combobox" aria-autocomplete="list"
+                           aria-expanded="false" aria-controls="suggest-options">
+                    <div class="suggest" hidden>
+                        <p class="suggest-title" aria-hidden="true">Bought before</p>
+                        <ul id="suggest-options" class="suggest-options" role="listbox" aria-label="Bought before"></ul>
+                    </div>
+                </div>
                 <label class="visually-hidden" for="new-qty">Quantity</label>
                 <span class="qty-tag qty-tag-lg">
                     <input id="new-qty" name="quantity" type="number" min="0" step="any" value="1"
@@ -138,6 +154,7 @@ export async function renderListPage(app, listId, isCurrent) {
                 </span>
                 <button class="btn btn-sign">Add</button>
             </form>
+            <p id="new-items-error" class="bar-error" hidden></p>
 
             ${list.items.length
                 ? `<div class="aisles">${aisles()}</div>
@@ -146,13 +163,97 @@ export async function renderListPage(app, listId, isCurrent) {
                    </div>`
                 : '<p class="empty-note">This list is empty. Add what you need above: separate several items with commas.</p>'}`;
         justSorted = new Set();
+        bindSuggestions();
+    }
+
+    // Suggestions under the add bar: the products used before that are not in
+    // the list yet, filtered by what is being typed after the last comma.
+    // Picking one adds it at once, with its saved department. The listeners
+    // are on the bar itself, which every render() creates again.
+    function bindSuggestions() {
+        const input = app.querySelector('#new-items');
+        const field = input.closest('.add-field');
+        const panel = field.querySelector('.suggest');
+        const options = panel.querySelector('ul');
+        let open = false;
+        let active = -1;
+        let shown = [];
+
+        function draw() {
+            shown = open ? suggestFavorites(favorites, list.items, input.value) : [];
+            active = Math.min(active, shown.length - 1);
+            const visible = shown.length > 0;
+            panel.hidden = !visible;
+            field.classList.toggle('is-open', visible);
+            input.setAttribute('aria-expanded', String(visible));
+            options.innerHTML = shown.map((product, index) => {
+                const slug = product.category ? departmentSlug(product.category) : 'other';
+                return `
+                    <li id="suggest-${index}" role="option" data-index="${index}"
+                        class="suggest-option dept-${slug}${index === active ? ' is-active' : ''}"
+                        aria-selected="${index === active}">
+                        <span class="suggest-name">${escapeHtml(product.name)}</span>
+                        <span class="suggest-dept">${escapeHtml(product.category ?? 'Not sorted')}</span>
+                    </li>`;
+            }).join('');
+            if (active >= 0) input.setAttribute('aria-activedescendant', `suggest-${active}`);
+            else input.removeAttribute('aria-activedescendant');
+        }
+
+        input.addEventListener('focus', () => { open = true; draw(); });
+        input.addEventListener('click', () => { if (!open) { open = true; draw(); } });
+        input.addEventListener('blur', () => { open = false; active = -1; draw(); });
+        input.addEventListener('input', () => { open = true; active = -1; draw(); });
+        input.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                if (!open) { open = true; draw(); }
+                if (!shown.length) return;
+                event.preventDefault();
+                const step = event.key === 'ArrowDown' ? 1 : -1;
+                active = (active + step + shown.length) % shown.length;
+                draw();
+            } else if (event.key === 'Enter' && active >= 0) {
+                event.preventDefault(); // add the suggestion, not the typed text
+                addFavorite(shown[active]);
+            } else if (event.key === 'Escape' && shown.length) {
+                event.preventDefault();
+                open = false;
+                active = -1;
+                draw();
+            }
+        });
+        // Keep the focus in the bar while clicking a suggestion
+        panel.addEventListener('mousedown', (event) => event.preventDefault());
+        panel.addEventListener('click', (event) => {
+            const option = event.target.closest('[data-index]');
+            if (option) addFavorite(shown[Number(option.dataset.index)]);
+        });
+    }
+
+    async function addFavorite(product) {
+        const input = app.querySelector('#new-items');
+        const quantityField = app.querySelector('#new-qty');
+        const quantity = Number(quantityField.value) > 0 ? Number(quantityField.value) : 1;
+        // What was typed before the last comma stays in the bar
+        const before = input.value.replace(/[^,;\n]*$/, '').replace(/([,;])$/, '$1 ');
+        const result = await withErrors(() => Api.addItem(list.id, {
+            item_name: product.name, quantity, category: product.category,
+        }));
+        if (!result || !isCurrent()) return;
+        if (list.items.some((item) => item.id === result.data.id)) replaceItem(result.data);
+        else list.items.push(result.data);
+        render();
+        const newInput = app.querySelector('#new-items');
+        newInput.value = before;
+        app.querySelector('#new-qty').value = quantityField.value;
+        newInput.focus(); // opens the suggestions again for the next product
     }
 
     // 409 = Telegram not linked yet: ask for the chat id, then try once more
     async function share(retry = true) {
         try {
             const result = await Api.shareTelegram(list.id);
-            showAlert(`Sent to Telegram: ${result.data.total_items} item(s).`, 'success');
+            showToast(`Sent to Telegram: ${result.data.total_items} item(s).`);
         } catch (error) {
             if (error.status !== 409 || !retry) {
                 showAlert(error.message);
@@ -167,6 +268,17 @@ export async function renderListPage(app, listId, isCurrent) {
         list.items = list.items.map((item) => (item.id === updated.id ? updated : item));
     }
 
+    // Undo of a removal: the same name, quantity and department again
+    async function restoreItem(item) {
+        const result = await withErrors(() => Api.addItem(list.id, {
+            item_name: item.item_name, quantity: item.quantity, category: item.category,
+        }));
+        if (!result || !isCurrent()) return;
+        if (list.items.some((other) => other.id === result.data.id)) replaceItem(result.data);
+        else list.items.push(result.data);
+        render();
+    }
+
     // Clicks on buttons
     app.onclick = async (event) => {
         const button = event.target.closest('button[data-action]');
@@ -174,15 +286,28 @@ export async function renderListPage(app, listId, isCurrent) {
         const itemId = Number(button.closest('[data-item-id]')?.dataset.itemId);
 
         switch (button.dataset.action) {
-        case 'delete-item':
+        case 'delete-item': {
+            const removed = list.items.find((item) => item.id === itemId);
             if (await withErrors(() => Api.deleteItem(list.id, itemId)) === null) {
                 list.items = list.items.filter((item) => item.id !== itemId);
                 render();
+                // No confirmation per item: a notice with Undo, which adds it back
+                showToast(`Removed ${removed.item_name}.`, {
+                    actionLabel: 'Undo',
+                    onAction: () => restoreItem(removed),
+                });
             }
             break;
+        }
         case 'rename': {
-            const name = prompt('New name of the list', list.list_name)?.trim();
-            if (!name) return;
+            const name = await openDialog({
+                title: 'Rename list',
+                inputLabel: 'Name of the list',
+                value: list.list_name,
+                submitLabel: 'Rename',
+                emptyMessage: 'Give the list a name.',
+            });
+            if (!name || name === list.list_name || !isCurrent()) return;
             const result = await withErrors(() => Api.renameList(list.id, name));
             if (result) {
                 list.list_name = result.data.list_name;
@@ -190,10 +315,19 @@ export async function renderListPage(app, listId, isCurrent) {
             }
             break;
         }
-        case 'delete-list':
-            if (!confirm(`Delete "${list.list_name}" and all its items?`)) return;
+        case 'delete-list': {
+            const count = list.items.length;
+            const confirmed = await openDialog({
+                title: 'Delete this list?',
+                text: `"${list.list_name}"${count ? ` and its ${count} item${count === 1 ? '' : 's'}` : ''}`
+                    + ' will be deleted. This cannot be undone.',
+                submitLabel: 'Delete list',
+                danger: true,
+            });
+            if (!confirmed || !isCurrent()) return;
             if (await withErrors(() => Api.deleteList(list.id)) === null) location.hash = '#/';
             break;
+        }
         case 'categorize': {
             const result = await withErrors(() => Api.categorize(list.id));
             if (!result) return;
@@ -202,9 +336,12 @@ export async function renderListPage(app, listId, isCurrent) {
             justSorted = new Set(list.items.filter((i) => i.category && unsortedBefore.has(i.id)).map((i) => i.id));
             render();
             const { categorized, failed } = result.data.summary;
-            showAlert(`${categorized} item(s) sorted into departments`
-                + (failed.length ? `, ${failed.length} not sorted: press the button again.` : '.'),
-                failed.length ? 'warning' : 'success');
+            if (failed.length) {
+                showAlert(`${categorized} item(s) sorted into departments, `
+                    + `${failed.length} not sorted: press the button again.`, 'warning');
+            } else {
+                showToast(`${categorized} item(s) sorted into departments.`);
+            }
             break;
         }
         case 'share':
@@ -244,8 +381,17 @@ export async function renderListPage(app, listId, isCurrent) {
         if (event.target.dataset.action !== 'add-item') return;
         const form = new FormData(event.target);
         const names = splitItemNames(form.get('item_name'));
-        if (names.length === 0) return;
+        if (names.length === 0) {
+            showFieldError(event.target.elements.item_name,
+                'Type what you need, e.g. Milk. Separate several items with commas.');
+            return;
+        }
         const quantity = Number(form.get('quantity') || 1);
+        if (Number.isNaN(quantity) || quantity < 0) {
+            showFieldError(event.target.elements.quantity, 'The quantity must be a number, 0 or more.',
+                'new-items-error');
+            return;
+        }
 
         // One at a time, in order: the backend merges duplicates, and
         // parallel requests for the same name could race
@@ -273,11 +419,16 @@ export async function renderListPage(app, listId, isCurrent) {
 
     app.innerHTML = spinner();
     const loaded = await withErrors(async () => {
-        const [listResult, depts] = await Promise.all([Api.getList(listId), loadDepartments()]);
-        return { list: listResult.data, departments: depts };
+        const [listResult, depts, recent] = await Promise.all([
+            Api.getList(listId),
+            loadDepartments(),
+            // Suggestions are a convenience: without them the page still works
+            Api.favorites().catch(() => ({ data: [] })),
+        ]);
+        return { list: listResult.data, departments: depts, favorites: recent.data };
     });
     if (!loaded || !isCurrent()) return;
-    ({ list, departments } = loaded);
+    ({ list, departments, favorites } = loaded);
     render();
 }
 
@@ -295,6 +446,26 @@ export function splitItemNames(text) {
         }
     }
     return names;
+}
+
+// Products to suggest while typing in the add bar: the ones not in the list
+// and not already typed, matching the text after the last comma (start of the
+// name or of one of its words; names starting with it first), at most `max`.
+export function suggestFavorites(favorites, items, text, max = 8) {
+    const typed = String(text ?? '').split(/[,;\n]/);
+    const current = typed.pop().trim().replace(/\s+/g, ' ').toLowerCase();
+    const taken = new Set([...items.map((item) => item.item_name), ...typed]
+        .map((name) => String(name).trim().replace(/\s+/g, ' ').toLowerCase()));
+    const rank = (name) => {
+        if (name.startsWith(current)) return 0;
+        return name.split(' ').some((word) => word.startsWith(current)) ? 1 : -1;
+    };
+    return favorites
+        .map((product) => ({ product, rank: rank(product.name.toLowerCase()) }))
+        .filter(({ product, rank: r }) => r >= 0 && !taken.has(product.name.toLowerCase()))
+        .sort((a, b) => a.rank - b.rank) // stable: newest first within a rank
+        .slice(0, max)
+        .map(({ product }) => product);
 }
 
 // Items grouped for display: first the ones with no department (department

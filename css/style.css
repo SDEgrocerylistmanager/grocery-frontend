@@ -63,6 +63,7 @@ body {
 
 .form-control:focus,
 .form-select:focus {
+    background-color: var(--paper);
     border-color: var(--sign);
     box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
 }
@@ -232,6 +233,77 @@ body {
 .add-bar .form-control {
     flex: 1;
     min-width: 0;
+}
+
+/* The bar of the list page grows downwards into the suggestions panel */
+.add-field {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.add-field.is-open .form-control {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.suggest {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    padding-block: 0.35rem;
+    background: var(--paper);
+    border: 1px solid var(--sign);
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 var(--radius) var(--radius);
+    box-shadow: 0 0.6rem 1.2rem rgb(28 35 33 / 14%);
+}
+
+.suggest[hidden] {
+    display: none;
+}
+
+.suggest-title {
+    margin: 0;
+    padding: 0.2rem 0.85rem 0.3rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.suggest-options {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* One product per row, with the colour of its department on the left */
+.suggest-option {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.45rem 0.85rem;
+    border-left: 4px solid var(--dept, var(--dept-other));
+    cursor: pointer;
+}
+
+.suggest-option:hover,
+.suggest-option.is-active {
+    background: var(--sign-wash);
+}
+
+.suggest-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.suggest-dept {
+    font-size: 0.8rem;
+    color: var(--muted);
 }
 
 /* Quantity as a yellow shelf tag: the arrow on the left and the punched hole
@@ -616,6 +688,110 @@ body {
     border-radius: var(--radius);
 }
 
+/* Invalid fields in the app's red */
+:root {
+    --bs-form-invalid-color: var(--danger);
+    --bs-form-invalid-border-color: var(--danger);
+}
+
+.form-control.is-invalid:focus {
+    box-shadow: 0 0 0 0.2rem rgb(164 35 28 / 22%);
+}
+
+/* Error under an add bar ("Give the list a name…"), sits in the bar's gap */
+.bar-error {
+    margin: -1.25rem 0 1.5rem;
+    color: var(--danger);
+    font-size: 0.875rem;
+}
+
+.bar-error[hidden] {
+    display: none;
+}
+
+.dialog-text {
+    margin: 0;
+}
+
+.dialog-text + [data-field]:not([hidden]) {
+    margin-top: 1rem;
+}
+
+[data-field][hidden] {
+    display: none;
+}
+
+/* Solid red button: the one that confirms a deletion */
+.btn-alarm {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--danger);
+    --bs-btn-border-color: var(--danger);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #841c16;
+    --bs-btn-hover-border-color: #841c16;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #841c16;
+    --bs-btn-active-border-color: #841c16;
+    --bs-btn-focus-shadow-rgb: 164, 35, 28;
+    font-weight: 700;
+}
+
+/* Notice at the bottom: dark green strip, like the store's header */
+.toast-area {
+    position: fixed;
+    left: 50%;
+    bottom: 1.5rem;
+    z-index: 1090;
+    width: min(32rem, calc(100% - 2rem));
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.toast-note {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.75rem 0.7rem 1.1rem;
+    border-radius: var(--radius);
+    background: var(--sign-dark);
+    color: #fff;
+    box-shadow: 0 0.6rem 1.5rem rgb(28 35 33 / 25%);
+    pointer-events: auto;
+    animation: toast-in 180ms ease-out;
+}
+
+.toast-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.toast-action {
+    padding: 0.25rem 0.6rem;
+    border: 0;
+    border-radius: 4px;
+    background: var(--tag);
+    color: var(--ink);
+    font-weight: 750;
+}
+
+.toast-action:hover {
+    background: #ffdd66;
+}
+
+.toast-action:focus-visible,
+.toast-note .btn-close:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(0.75rem);
+    }
+}
+
 /* ------------------------------------------------------------ small screens */
 
 @media (max-width: 575.98px) {
@@ -631,7 +807,8 @@ body {
         flex-wrap: wrap;
     }
 
-    .add-bar .form-control {
+    .add-bar .form-control,
+    .add-field {
         flex-basis: 100%;
     }
 
@@ -650,7 +827,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .item-arrived {
+    .item-arrived,
+    .toast-note {
         animation: none;
     }
 }

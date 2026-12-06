@@ -44,6 +44,7 @@ export const Api = {
     linkTelegram: (chatId) => api('/api/v1/me/telegram', { method: 'PUT', body: { chat_id: chatId } }),
     unlinkTelegram: () => api('/api/v1/me/telegram', { method: 'DELETE' }),
     departments: () => api('/api/v1/departments'),
+    favorites: () => api('/api/v1/favorites'),
 
     lists: () => api('/api/v1/lists?limit=100'),
     createList: (name) => api('/api/v1/lists', { method: 'POST', body: { list_name: name } }),
