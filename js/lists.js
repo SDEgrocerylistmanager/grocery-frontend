@@ -101,7 +101,8 @@ export async function renderListPage(app, listId, isCurrent) {
     }
 
     // One "aisle" per department, in the store order of the categorizer;
-    // the items with no department yet come first, with the Categorize button
+    // the items with no department yet come first, with the Categorize button.
+    // "Other" has it too: the orchestrator looks again at the items in there
     function aisles() {
         const groups = groupByDepartment(list.items, departments);
         return groups.map((group) => {
@@ -114,7 +115,8 @@ export async function renderListPage(app, listId, isCurrent) {
                 : `<h2 class="aisle-sign">
                        <span>${escapeHtml(group.department)}</span>
                        <span class="aisle-count">${group.items.length}</span>
-                   </h2>`;
+                   </h2>${group.department === 'Other' ? `
+                   <button class="btn btn-quiet btn-sm" data-action="categorize">Try sorting again</button>` : ''}`;
             return `
                 <section class="aisle ${unsorted ? 'aisle-unsorted' : `dept-${departmentSlug(group.department)}`}"
                          aria-label="${unsorted ? 'Not sorted yet' : escapeHtml(group.department)}">
@@ -331,14 +333,18 @@ export async function renderListPage(app, listId, isCurrent) {
         case 'categorize': {
             const result = await withErrors(() => Api.categorize(list.id));
             if (!result) return;
-            const unsortedBefore = new Set(list.items.filter((i) => !i.category).map((i) => i.id));
+            const before = new Map(list.items.map((i) => [i.id, i.category]));
             list.items = result.data.items;
-            justSorted = new Set(list.items.filter((i) => i.category && unsortedBefore.has(i.id)).map((i) => i.id));
+            justSorted = new Set(list.items
+                .filter((i) => i.category && before.has(i.id) && before.get(i.id) !== i.category)
+                .map((i) => i.id));
             render();
             const { categorized, failed } = result.data.summary;
             if (failed.length) {
                 showAlert(`${categorized} item(s) sorted into departments, `
                     + `${failed.length} not sorted: press the button again.`, 'warning');
+            } else if (categorized === 0) {
+                showToast('No better department found.');
             } else {
                 showToast(`${categorized} item(s) sorted into departments.`);
             }
