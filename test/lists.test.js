@@ -68,3 +68,38 @@ test('suggestFavorites skips products already typed and keeps at most max', () =
     assert.deepEqual(names(suggestFavorites(recent, [], 'bread, ')), ['Milk', 'Greek yogurt', 'Garlic bread', 'Bananas']);
     assert.equal(suggestFavorites(recent, [], '', 2).length, 2);
 });
+
+test('applySorted gives the departments found to the items shown', async () => {
+    const { applySorted } = await import('../js/lists.js');
+    const current = [{ id: 1, category: null }, { id: 2, category: 'Other' }, { id: 3, category: 'Dairy' }];
+    const before = new Map(current.map((i) => [i.id, i.category]));
+    const sorted = [{ id: 1, category: 'Produce' }, { id: 2, category: 'Household' }, { id: 3, category: 'Dairy' }];
+    const { items, changed } = applySorted(current, sorted, before);
+    assert.deepEqual(items.map((i) => i.category), ['Produce', 'Household', 'Dairy']);
+    assert.deepEqual([...changed], [1, 2]);
+});
+
+test('applySorted keeps the items added while it was working', async () => {
+    const { applySorted } = await import('../js/lists.js');
+    const before = new Map([[1, null]]);
+    const current = [{ id: 1, category: null }, { id: 9, item_name: 'Eggs', category: null }];
+    const { items, changed } = applySorted(current, [{ id: 1, category: 'Dairy' }], before);
+    assert.deepEqual(items, [{ id: 1, category: 'Dairy' }, { id: 9, item_name: 'Eggs', category: null }]);
+    assert.deepEqual([...changed], [1]);
+});
+
+test('applySorted does not bring back an item removed meanwhile', async () => {
+    const { applySorted } = await import('../js/lists.js');
+    const before = new Map([[1, null], [2, null]]);
+    const { items } = applySorted([{ id: 2, category: null }],
+        [{ id: 1, category: 'Dairy' }, { id: 2, category: 'Bakery' }], before);
+    assert.deepEqual(items, [{ id: 2, category: 'Bakery' }]);
+});
+
+test('applySorted keeps a department the user chose meanwhile', async () => {
+    const { applySorted } = await import('../js/lists.js');
+    const before = new Map([[1, null]]);
+    const { items, changed } = applySorted([{ id: 1, category: 'Pantry' }], [{ id: 1, category: 'Bakery' }], before);
+    assert.deepEqual(items, [{ id: 1, category: 'Pantry' }]);
+    assert.equal(changed.size, 0);
+});

@@ -83,6 +83,18 @@ export async function renderListPage(app, listId, isCurrent) {
     // animation in their department (presentation only)
     let justSorted = new Set();
 
+    // True while "Categorize" is working: it can take several seconds (USDA,
+    // local model), so the button shows it and does not send it twice
+    let sorting = false;
+
+    function sortButton(label) {
+        return sorting
+            ? `<button class="btn btn-quiet btn-sm" data-action="categorize" disabled aria-busy="true">
+                   <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Sorting…
+               </button>`
+            : `<button class="btn btn-quiet btn-sm" data-action="categorize">${label}</button>`;
+    }
+
     function itemRow(item) {
         const name = escapeHtml(item.item_name);
         return `
@@ -111,12 +123,12 @@ export async function renderListPage(app, listId, isCurrent) {
                 ? `<h2 class="aisle-sign">
                        <span>Not sorted yet</span><span class="aisle-count">${group.items.length}</span>
                    </h2>
-                   <button class="btn btn-quiet btn-sm" data-action="categorize">Sort into departments</button>`
+                   ${sortButton('Sort into departments')}`
                 : `<h2 class="aisle-sign">
                        <span>${escapeHtml(group.department)}</span>
                        <span class="aisle-count">${group.items.length}</span>
                    </h2>${group.department === 'Other' ? `
-                   <button class="btn btn-quiet btn-sm" data-action="categorize">Try sorting again</button>` : ''}`;
+                   ${sortButton('Try sorting again')}` : ''}`;
             return `
                 <section class="aisle ${unsorted ? 'aisle-unsorted' : `dept-${departmentSlug(group.department)}`}"
                          aria-label="${unsorted ? 'Not sorted yet' : escapeHtml(group.department)}">
@@ -266,6 +278,19 @@ export async function renderListPage(app, listId, isCurrent) {
         }
     }
 
+    // render() without losing what is being typed in the add bar
+    function renderKeepingAddBar() {
+        const input = app.querySelector('#new-items');
+        const text = input?.value ?? '';
+        const quantity = app.querySelector('#new-qty')?.value;
+        const focused = input !== null && document.activeElement === input;
+        render();
+        const newInput = app.querySelector('#new-items');
+        newInput.value = text;
+        if (quantity !== undefined) app.querySelector('#new-qty').value = quantity;
+        if (focused) newInput.focus();
+    }
+
     function replaceItem(updated) {
         list.items = list.items.map((item) => (item.id === updated.id ? updated : item));
     }
@@ -331,14 +356,25 @@ export async function renderListPage(app, listId, isCurrent) {
             break;
         }
         case 'categorize': {
-            const result = await withErrors(() => Api.categorize(list.id));
-            if (!result) return;
-            const before = new Map(list.items.map((i) => [i.id, i.category]));
-            list.items = result.data.items;
-            justSorted = new Set(list.items
-                .filter((i) => i.category && before.has(i.id) && before.get(i.id) !== i.category)
-                .map((i) => i.id));
+            if (sorting) return;
+            sorting = true;
             render();
+            const before = new Map(list.items.map((i) => [i.id, i.category]));
+            let result;
+            try {
+                result = await withErrors(() => Api.categorize(list.id));
+            } finally {
+                sorting = false;
+            }
+            if (!isCurrent()) return;
+            // Items may have been added, removed or changed meanwhile: keep them
+            if (result) {
+                const sorted = applySorted(list.items, result.data.items, before);
+                list.items = sorted.items;
+                justSorted = sorted.changed;
+            }
+            renderKeepingAddBar();
+            if (!result) return;
             const { categorized, failed } = result.data.summary;
             if (failed.length) {
                 showAlert(`${categorized} item(s) sorted into departments, `
@@ -472,6 +508,24 @@ export function suggestFavorites(favorites, items, text, max = 8) {
         .sort((a, b) => a.rank - b.rank) // stable: newest first within a rank
         .slice(0, max)
         .map(({ product }) => product);
+}
+
+// After "Categorize": the departments it found, applied to the items shown
+// now. Items added or removed while it was working stay as they are, and so
+// does a department the user changed meanwhile. `before` maps id -> category
+// when the button was pressed; `changed` has the ids that got a department.
+export function applySorted(current, sorted, before) {
+    const found = new Map(sorted.map((item) => [item.id, item.category]));
+    const changed = new Set();
+    const items = current.map((item) => {
+        if (!found.has(item.id) || !before.has(item.id)) return item; // added meanwhile
+        const category = found.get(item.id);
+        const old = before.get(item.id);
+        if (!category || category === old || item.category !== old) return item;
+        changed.add(item.id);
+        return { ...item, category };
+    });
+    return { items, changed };
 }
 
 // Items grouped for display: first the ones with no department (department
