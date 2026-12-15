@@ -27,6 +27,17 @@ The browser talks only to:
 For this to work, the SSO service needs `FRONTEND_URL` set to this app's address, for example
 `http://localhost:8000/`.
 
+## The list page
+
+- The add bar accepts several items at once, separated by commas, semicolons or new lines.
+  While typing, it suggests products used before (`GET /api/v1/favorites`), newest first,
+  skipping those already in the list.
+- Each item has a dropdown with the 8 departments (`GET /api/v1/departments`), to set or fix
+  its category by hand.
+- *Sort into departments* calls the orchestrator's categorize. While it runs the button shows a
+  spinner ("Sorting…") and ignores further clicks; items added, removed or changed meanwhile
+  keep the user's version.
+
 ## Linking Telegram
 
 The bot token (`TELEGRAM_BOT_TOKEN`) is a server secret, set once in `grocery-deploy/.env`; users
@@ -47,6 +58,7 @@ shows the linked chat and lets them change or unlink it.
 | `js/lists.js` | Lists page and list detail (items, categorize, share on Telegram) |
 | `js/settings.js` | Telegram page: linked chat, change, unlink |
 | `js/telegramLink.js` | *Link Telegram* pop-up (markup in `index.html`) |
+| `js/dialog.js` | The app's own confirm and text pop-up, instead of `confirm()` and `prompt()` |
 | `js/ui.js` | `escapeHtml`, alerts, spinner |
 | `js/config.js` | Service addresses (rewritten when the container starts) |
 
