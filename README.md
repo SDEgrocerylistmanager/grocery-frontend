@@ -47,6 +47,15 @@ and paste the number the bot sends back. The chat id is saved in their profile
 (`PUT /api/v1/me/telegram`) and the list is sent right away. The *Telegram* page in the navbar
 shows the linked chat and lets them change or unlink it.
 
+## Install as an app
+
+The site is an installable web app (PWA): `manifest.webmanifest` gives its name, icons and
+colours, and `sw.js` (a service worker) keeps a copy of the app's own files. Chrome, Edge and
+Android show an **Install app** button in the header (`js/pwa.js`); on Safari use
+*Share → Add to Home Screen* (iOS) or *File → Add to Dock* (macOS). Installing needs HTTPS, or
+`localhost`. The icons in `icons/` and `favicon.ico` come from the logo; the "maskable" icons
+fill the whole square, because Android crops launcher icons to its own shape.
+
 ## Structure
 
 | File | Role |
@@ -60,6 +69,9 @@ shows the linked chat and lets them change or unlink it.
 | `js/telegramLink.js` | *Link Telegram* pop-up (markup in `index.html`) |
 | `js/dialog.js` | The app's own confirm and text pop-up, instead of `confirm()` and `prompt()` |
 | `js/ui.js` | `escapeHtml`, alerts, spinner |
+| `js/pwa.js` | Registers the service worker and shows the *Install app* button |
+| `sw.js` | Service worker: stores the app's own files |
+| `manifest.webmanifest` | Name, icons and colours of the installed app |
 | `js/config.js` | Service addresses (rewritten when the container starts) |
 
 Each page follows one pattern. The data lives in a variable, `render()` redraws the page from

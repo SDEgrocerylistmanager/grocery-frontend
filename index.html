@@ -4,6 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Grocery List Manager</title>
+    <meta name="description" content="Your shopping list, sorted by supermarket department and sent to Telegram.">
+    <!-- Installable web app: name, icons and colours are in the manifest -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0e5a3a">
+    <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-title" content="Grocery">
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
@@ -18,9 +26,16 @@
 <body>
     <header class="site-header">
         <div class="page-width site-header-inner">
-            <a class="brand" href="#/">Grocery List Manager</a>
-            <!-- Filled by main.js when the user is logged in -->
-            <nav id="nav-user" class="site-nav" aria-label="Account"></nav>
+            <a class="brand" href="#/">
+                <img class="brand-logo" src="icons/icon-192.png" alt="" width="36" height="36">
+                Grocery List Manager
+            </a>
+            <div class="site-nav">
+                <!-- Shown by js/pwa.js when the browser can install the app -->
+                <button class="nav-link-sign" id="install-app" hidden>Install app</button>
+                <!-- Filled by main.js when the user is logged in -->
+                <nav id="nav-user" class="site-nav" aria-label="Account"></nav>
+            </div>
         </div>
     </header>
 

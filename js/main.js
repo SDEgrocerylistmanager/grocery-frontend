@@ -2,6 +2,7 @@ import {
     currentUsername, getToken, lastUsername, loginUrl, logout, saveToken, switchAccount, tokenFromHash,
 } from './auth.js';
 import { renderListPage, renderListsPage } from './lists.js';
+import { setupInstall } from './pwa.js';
 import { renderSettingsPage } from './settings.js';
 import { clearAlert, escapeHtml } from './ui.js';
 
@@ -27,6 +28,7 @@ function renderLogin() {
         : `<a class="btn btn-sign btn-lg" href="${escapeHtml(loginUrl())}">Log in</a>`;
     app.innerHTML = `
         <section class="entrance">
+            <img class="entrance-logo" src="icons/icon-192.png" alt="" width="112" height="112">
             <h1 class="entrance-title">${last ? 'Welcome back' : 'Your shopping list, in aisle order'}</h1>
             <p class="entrance-text">
                 Write down what you need, let the app sort it by supermarket department,
@@ -84,3 +86,4 @@ if (token) {
 window.addEventListener('hashchange', route);
 window.addEventListener('auth-changed', route);
 route();
+setupInstall();
