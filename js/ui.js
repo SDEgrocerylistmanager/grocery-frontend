@@ -53,7 +53,7 @@ export function showToast(message, { actionLabel = null, onAction = null, timeou
     toastTimer = setTimeout(hideToast, timeout);
 }
 
-export function hideToast() {
+function hideToast() {
     clearTimeout(toastTimer);
     const area = document.querySelector('#toasts');
     if (area) area.innerHTML = '';

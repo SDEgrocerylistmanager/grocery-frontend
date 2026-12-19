@@ -1,7 +1,7 @@
 import { config } from './config.js';
 import { getToken, logout } from './auth.js';
 
-export class ApiError extends Error {
+class ApiError extends Error {
     constructor(status, message) {
         super(message);
         this.status = status;
