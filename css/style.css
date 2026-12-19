@@ -668,6 +668,13 @@ body {
     border-radius: var(--radius);
 }
 
+.panel-title {
+    margin: 0 0 0.5rem;
+    font-size: 1.15rem;
+    font-weight: 750;
+    font-stretch: var(--narrow);
+}
+
 .panel-actions {
     display: flex;
     flex-wrap: wrap;

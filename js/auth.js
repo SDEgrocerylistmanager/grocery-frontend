@@ -75,6 +75,17 @@ export function logoutUrl() {
     return `${config.ssoUrl}/auth/logout`;
 }
 
+export function deleteAccountUrl() {
+    return `${config.ssoUrl}/auth/delete-account`;
+}
+
+// Forgets the token and the name for "Continue as ...", then leaves the app.
+function forgetUserAndGo(url) {
+    localStorage.removeItem(LAST_USER_KEY);
+    sessionStorage.removeItem(STORAGE_KEY);
+    window.location.assign(url);
+}
+
 // "Log out" button, and expired token: forgets the app token only, then
 // main.js shows the login page. The Authentik session stays open, so
 // "Continue as <user>" logs in again without the password.
@@ -90,7 +101,12 @@ export function logout() {
 // service). Authentik sends the browser back here, and the next login asks
 // for the credentials, so anyone can log in.
 export function switchAccount() {
-    localStorage.removeItem(LAST_USER_KEY);
-    sessionStorage.removeItem(STORAGE_KEY);
-    window.location.assign(logoutUrl());
+    forgetUserAndGo(logoutUrl());
+}
+
+// After "Delete account" has deleted the app data: Authentik deletes the login
+// too (it asks for a confirmation on its own page), then sends the browser back
+// to the login page.
+export function leaveDeletedAccount() {
+    forgetUserAndGo(deleteAccountUrl());
 }

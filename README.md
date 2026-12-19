@@ -44,8 +44,16 @@ The bot token (`TELEGRAM_BOT_TOKEN`) is a server secret, set once in `grocery-de
 never see it. Each user links their own **chat id** instead. If they press *Share on Telegram*
 before linking, the orchestrator answers `409` and a pop-up asks them to press **Start** in the bot
 and paste the number the bot sends back. The chat id is saved in their profile
-(`PUT /api/v1/me/telegram`) and the list is sent right away. The *Telegram* page in the navbar
+(`PUT /api/v1/me/telegram`) and the list is sent right away. The *Settings* page in the navbar
 shows the linked chat and lets them change or unlink it.
+
+## Deleting the account
+
+*Settings → Delete account* first asks **"Are you sure?"**; nothing is sent before the user
+confirms. Then the orchestrator deletes the app data (`DELETE /api/v1/me`: lists, items,
+favorites, Telegram link), the page forgets the token, and the browser goes to the SSO service
+(`/auth/delete-account`), which opens Authentik's page to delete the login as well. Authentik asks
+for its own confirmation, then comes back to the login page.
 
 ## Install as an app
 
@@ -65,7 +73,7 @@ fill the whole square, because Android crops launcher icons to its own shape.
 | `js/auth.js` | Token: read from the hash, store, expiry, logout |
 | `js/api.js` | `fetch` wrapper and one function per orchestrator endpoint |
 | `js/lists.js` | Lists page and list detail (items, categorize, share on Telegram) |
-| `js/settings.js` | Telegram page: linked chat, change, unlink |
+| `js/settings.js` | Settings page: linked Telegram chat (change, unlink) and account deletion |
 | `js/telegramLink.js` | *Link Telegram* pop-up (markup in `index.html`) |
 | `js/dialog.js` | The app's own confirm and text pop-up, instead of `confirm()` and `prompt()` |
 | `js/ui.js` | `escapeHtml`, alerts, spinner |

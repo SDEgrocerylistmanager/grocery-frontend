@@ -9,7 +9,7 @@ import { clearAlert, escapeHtml } from './ui.js';
 // Pages, chosen by the part of the URL after #:
 //   #/              all lists
 //   #/lists/42      one list
-//   #/settings      Telegram link
+//   #/settings      Telegram link, delete account
 // Changing location.hash fires 'hashchange', which calls route() again.
 
 const app = document.querySelector('#app');
@@ -48,7 +48,7 @@ function renderLogin() {
 function renderNav() {
     navUser.innerHTML = `
         <span class="nav-name d-none d-sm-inline">${escapeHtml(currentUsername())}</span>
-        <a class="nav-link-sign" href="#/settings">Telegram</a>
+        <a class="nav-link-sign" href="#/settings">Settings</a>
         <button class="nav-link-sign" id="logout">Log out</button>`;
     navUser.querySelector('#logout').onclick = logout;
 }

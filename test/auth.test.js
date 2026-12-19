@@ -40,3 +40,39 @@ test('logoutUrl goes through the SSO service', async () => {
     const { logoutUrl } = await import('../js/auth.js');
     assert.equal(logoutUrl(), 'http://localhost:8002/auth/logout');
 });
+
+test('deleteAccountUrl goes through the SSO service', async () => {
+    const { deleteAccountUrl } = await import('../js/auth.js');
+    assert.equal(deleteAccountUrl(), 'http://localhost:8002/auth/delete-account');
+});
+
+// Minimal Web Storage for the tests that touch the stored token
+function fakeStorage(entries = {}) {
+    const data = new Map(Object.entries(entries));
+    return {
+        getItem: (key) => (data.has(key) ? data.get(key) : null),
+        setItem: (key, value) => data.set(key, String(value)),
+        removeItem: (key) => data.delete(key),
+    };
+}
+
+test('leaveDeletedAccount forgets the user, then opens the account deletion', async (t) => {
+    const { leaveDeletedAccount } = await import('../js/auth.js');
+    const visited = [];
+    const fakes = {
+        sessionStorage: fakeStorage({ 'grocery.token': 'tok' }),
+        localStorage: fakeStorage({ 'grocery.lastUser': 'anna' }),
+        window: { location: { assign: (url) => visited.push(url) } },
+    };
+    for (const [name, value] of Object.entries(fakes)) {
+        const saved = Object.getOwnPropertyDescriptor(globalThis, name);
+        Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+        t.after(() => (saved ? Object.defineProperty(globalThis, name, saved) : delete globalThis[name]));
+    }
+
+    leaveDeletedAccount();
+
+    assert.equal(sessionStorage.getItem('grocery.token'), null);
+    assert.equal(localStorage.getItem('grocery.lastUser'), null);
+    assert.deepEqual(visited, ['http://localhost:8002/auth/delete-account']);
+});

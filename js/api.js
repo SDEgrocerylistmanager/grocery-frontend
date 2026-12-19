@@ -41,6 +41,7 @@ export async function api(path, { method = 'GET', body } = {}) {
 // One function per orchestrator endpoint (see its openapi.yaml).
 export const Api = {
     me: () => api('/api/v1/me'),
+    deleteAccount: () => api('/api/v1/me', { method: 'DELETE' }),
     linkTelegram: (chatId) => api('/api/v1/me/telegram', { method: 'PUT', body: { chat_id: chatId } }),
     unlinkTelegram: () => api('/api/v1/me/telegram', { method: 'DELETE' }),
     departments: () => api('/api/v1/departments'),
