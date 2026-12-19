@@ -24,8 +24,8 @@ The browser talks only to:
    - **Use another account**: opens `SSO_URL/auth/logout`, which ends the Authentik session and
      comes back here; the next login asks for the credentials, so anyone can log in.
 
-For this to work, the SSO service needs `FRONTEND_URL` set to this app's address, for example
-`http://localhost:8000/`.
+For this to work, the SSO service needs `FRONTEND_URL` set to this app's address:
+`https://grolim-server/grolim/` in `grocery-deploy`.
 
 ## The list page
 
@@ -80,13 +80,26 @@ through `escapeHtml()` before it reaches `innerHTML`.
 
 ## Run locally
 
-With the rest of the stack running (`grocery-deploy`), serve the folder:
+To try a change in the full stack, with `grocery-deploy` already running and checked out beside
+this folder, build the image with the name the stack uses and recreate the container:
+
+```
+docker build -t ghcr.io/sdegrocerylistmanager/grocery-frontend:latest .
+cd ../grocery-deploy
+docker compose up -d grocery-frontend      # then reload https://grolim-server/grolim/
+```
+
+To go back to the published image: `docker compose pull grocery-frontend`, then the same `up -d`.
+
+To serve only the folder, without Docker:
 
 ```
 npm start            # python3 -m http.server 8000 -> http://localhost:8000
 ```
 
-`js/config.js` already points to `localhost:8004` (orchestrator) and `localhost:8002` (SSO).
+In this case `js/config.js` points to `localhost:8004` (orchestrator) and `localhost:8002` (SSO).
+`grocery-deploy` does not publish those ports: run the two services on the host too, with
+`FRONTEND_URL=http://localhost:8000/` for the SSO service. Without them only the login page works.
 
 ## Tests
 
@@ -108,6 +121,9 @@ docker run -p 8000:8000 -e ORCHESTRATOR_URL=http://localhost:8004 -e SSO_URL=htt
 | `TELEGRAM_BOT_USERNAME` | empty | Optional. Username of the bot, so the Telegram pop-up can show an *Open the bot* link (`t.me/...`) |
 
 The two URLs are browser-facing addresses, so they never use Docker service names.
+`grocery-deploy` sets `https://grolim-server/orchestrator/` and `https://grolim-server/sso`. When
+`ORCHESTRATOR_URL` has a path, keep the trailing `/`: it is also the page's CSP `connect-src`, and
+without it the browser blocks the API calls.
 `GET /health` answers `{"status":"ok"}`.
 
 CI runs the tests and, on `master`, publishes `ghcr.io/sdegrocerylistmanager/grocery-frontend`.
