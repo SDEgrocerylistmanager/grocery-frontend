@@ -64,6 +64,13 @@ test('suggestFavorites puts names starting with the text first', () => {
     assert.deepEqual(names(suggestFavorites(list, [], 'bread')), ['Bread', 'Garlic bread']);
 });
 
+test('suggestFavorites keeps the most used order within names matching the same way', () => {
+    // Most used first, as the orchestrator sends them
+    const used = [{ name: 'Garlic bread' }, { name: 'Brown rice' }, { name: 'Bread' }, { name: 'Rye bread' }];
+    assert.deepEqual(names(suggestFavorites(used, [], 'br')), ['Brown rice', 'Bread', 'Garlic bread', 'Rye bread']);
+    assert.deepEqual(names(suggestFavorites(used, [], '')), ['Garlic bread', 'Brown rice', 'Bread', 'Rye bread']);
+});
+
 test('suggestFavorites skips products already typed and keeps at most max', () => {
     assert.deepEqual(names(suggestFavorites(recent, [], 'bread, ')), ['Milk', 'Greek yogurt', 'Garlic bread', 'Bananas']);
     assert.equal(suggestFavorites(recent, [], '', 2).length, 2);

@@ -493,6 +493,7 @@ export function splitItemNames(text) {
 // Products to suggest while typing in the add bar: the ones not in the list
 // and not already typed, matching the text after the last comma (start of the
 // name or of one of its words; names starting with it first), at most `max`.
+// `favorites` come most used first (frecency) and keep that order otherwise.
 export function suggestFavorites(favorites, items, text, max = 8) {
     const typed = String(text ?? '').split(/[,;\n]/);
     const current = typed.pop().trim().replace(/\s+/g, ' ').toLowerCase();
@@ -505,7 +506,7 @@ export function suggestFavorites(favorites, items, text, max = 8) {
     return favorites
         .map((product) => ({ product, rank: rank(product.name.toLowerCase()) }))
         .filter(({ product, rank: r }) => r >= 0 && !taken.has(product.name.toLowerCase()))
-        .sort((a, b) => a.rank - b.rank) // stable: newest first within a rank
+        .sort((a, b) => a.rank - b.rank) // stable: most used first within a rank
         .slice(0, max)
         .map(({ product }) => product);
 }

@@ -30,8 +30,9 @@ For this to work, the SSO service needs `FRONTEND_URL` set to this app's address
 ## The list page
 
 - The add bar accepts several items at once, separated by commas, semicolons or new lines.
-  While typing, it suggests products used before (`GET /api/v1/favorites`), newest first,
-  skipping those already in the list.
+  While typing, it suggests products used before (`GET /api/v1/favorites`), most used first
+  (recent adds count more), skipping those already in the list. Names starting with the typed
+  text come before names with a later word starting with it.
 - Each item has a dropdown with the 8 departments (`GET /api/v1/departments`), to set or fix
   its category by hand.
 - *Sort into departments* calls the orchestrator's categorize. While it runs the button shows a
