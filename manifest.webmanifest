@@ -1,7 +1,7 @@
 {
     "id": "./",
-    "name": "Grocery List Manager",
-    "short_name": "Grocery",
+    "name": "GroLiM",
+    "short_name": "GroLiM",
     "description": "Your shopping list, sorted by supermarket department and sent to Telegram.",
     "lang": "en",
     "start_url": "./#/",

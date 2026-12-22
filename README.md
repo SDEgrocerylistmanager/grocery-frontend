@@ -2,7 +2,7 @@
 
 # Grocery Frontend
 
-Responsive web UI of the Grocery List Manager. It is plain JavaScript (ES modules) with
+Responsive web UI of GroLiM. It is plain JavaScript (ES modules) with
 [Bootstrap 5](https://getbootstrap.com/) from a CDN, with no framework and no build step.
 The browser talks only to:
 
